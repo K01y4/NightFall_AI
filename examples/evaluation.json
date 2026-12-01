@@ -1,0 +1,53 @@
+{
+  "referenceTime": "2026-12-01T10:00:00+03:00",
+  "cases": [
+    {
+      "text": "Яндекс Музыка — 299 рублей в месяц, ближайшее списание 15 декабря 2026 года.",
+      "expected": { "service": "Яндекс Музыка", "amountRub": 299, "nextChargeDate": "2026-12-15", "period": { "count": 1, "unit": "month" }, "category": "Музыка" }
+    },
+    {
+      "text": "За Иви плачу 399 рублей раз в три месяца, день списания не помню.",
+      "expected": { "service": "Иви", "amountRub": 399, "nextChargeDate": null, "period": { "count": 3, "unit": "month" }, "category": "Фильмы" }
+    },
+    {
+      "text": "Game Pass, 899,90 ₽ раз в две недели. Ближайшая оплата 20.12.2026.",
+      "expected": { "service": "Game Pass", "amountRub": 899.9, "nextChargeDate": "2026-12-20", "period": { "count": 2, "unit": "week" }, "category": "Игры" }
+    },
+    {
+      "text": "За iCloud+ каждый месяц 59,99. Деньги за облачное хранилище спишут завтра.",
+      "expected": { "service": "iCloud+", "amountRub": 59.99, "nextChargeDate": "2026-12-02", "period": { "count": 1, "unit": "month" }, "category": "Облако" }
+    },
+    {
+      "text": "Duolingo стоит две тысячи рублей в год. Следующее списание 1 февраля 2027.",
+      "expected": { "service": "Duolingo", "amountRub": 2000, "nextChargeDate": "2027-02-01", "period": { "count": 1, "unit": "year" }, "category": "Образование" }
+    },
+    {
+      "text": "МТС списывает 350 руб. за связь каждые 28 дней, в следующий раз 05.01.2027.",
+      "expected": { "service": "МТС", "amountRub": 350, "nextChargeDate": "2027-01-05", "period": { "count": 28, "unit": "day" }, "category": "Связь" }
+    },
+    {
+      "text": "Фитнес-клуб Олимп, плачу раз в неделю. Цену и дату пока не знаю.",
+      "expected": { "service": "Фитнес-клуб Олимп", "amountRub": null, "nextChargeDate": null, "period": { "count": 1, "unit": "week" }, "category": "Спорт" }
+    },
+    {
+      "text": "За программу Figma спишут 1 490 ₽ 31 декабря 2026. Как часто — уточню.",
+      "expected": { "service": "Figma", "amountRub": 1490, "nextChargeDate": "2026-12-31", "period": null, "category": "Программы" }
+    },
+    {
+      "text": "Сервис Шорох стоит 150 рублей, плачу каждый месяц 12-го числа.",
+      "expected": { "service": "Шорох", "amountRub": 150, "nextChargeDate": "2026-12-12", "period": { "count": 1, "unit": "month" }, "category": "Другое" }
+    },
+    {
+      "text": "Spotify, 9,99 евро в месяц. Следующий платёж 18 декабря 2026.",
+      "expected": { "service": "Spotify", "amountRub": null, "nextChargeDate": "2026-12-18", "period": { "count": 1, "unit": "month" }, "category": "Музыка" }
+    },
+    {
+      "text": "Каждые два месяца списывают 250 руб., название и дату уточню.",
+      "expected": { "service": null, "amountRub": 250, "nextChargeDate": null, "period": { "count": 2, "unit": "month" }, "category": "Другое" }
+    },
+    {
+      "text": "Кинопоиск стоит 0 рублей в месяц по акции. Ближайшая дата 31 февраля 2027.",
+      "expected": { "service": "Кинопоиск", "amountRub": 0, "nextChargeDate": null, "period": { "count": 1, "unit": "month" }, "category": "Фильмы" }
+    }
+  ]
+}

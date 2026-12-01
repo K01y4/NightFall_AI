@@ -49,33 +49,67 @@ export function extractionPrompt(referenceTime) {
   ].join("\n");
 }
 
-function hasKeys(object, keys) {
-  return object !== null && typeof object === "object" && !Array.isArray(object)
-    && Object.keys(object).length === keys.length && keys.every((key) => Object.hasOwn(object, key));
+function jsonType(value) {
+  if (value === null) return "null";
+  return Array.isArray(value) ? "array" : typeof value;
 }
 
-function validDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+function requireKeys(object, keys, path) {
+  if (object === null || typeof object !== "object" || Array.isArray(object)) {
+    throw invalidModelResponse(path + " — ожидался JSON-объект, получен тип " + jsonType(object) + ".");
+  }
+  for (const key of keys) {
+    if (!Object.hasOwn(object, key)) throw invalidModelResponse(path + "." + key + " — отсутствует обязательное поле.");
+  }
+  for (const key of Object.keys(object)) {
+    if (!keys.includes(key)) {
+      const field = /^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(key) ? path + "." + key : path;
+      throw invalidModelResponse(field + " — поле отсутствует в схеме.");
+    }
+  }
+}
+
+function validateDate(value) {
+  if (typeof value !== "string") {
+    throw invalidModelResponse("nextChargeDate — ожидалась строка YYYY-MM-DD или null, получен тип " + jsonType(value) + ".");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw invalidModelResponse("nextChargeDate — строка даты не соответствует формату YYYY-MM-DD.");
+  }
   const time = Date.parse(value + "T00:00:00Z");
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== value) {
+    throw invalidModelResponse("nextChargeDate — календарной даты " + value + " не существует.");
+  }
 }
 
-function validAmount(value) {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return false;
+function validateAmount(value) {
+  if (typeof value !== "number") {
+    throw invalidModelResponse("amountRub — ожидалось число рублей или null, получен тип " + jsonType(value) + ".");
+  }
+  if (!Number.isFinite(value)) throw invalidModelResponse("amountRub — сумма вне диапазона конечных чисел.");
+  if (value < 0) throw invalidModelResponse("amountRub — сумма меньше нуля.");
   const kopecks = Math.round(value * 100);
-  return Number.isSafeInteger(kopecks) && kopecks / 100 === value;
+  if (!Number.isSafeInteger(kopecks)) throw invalidModelResponse("amountRub — сумма вне точного диапазона в копейках.");
+  if (kopecks / 100 !== value) throw invalidModelResponse("amountRub — больше двух знаков после запятой.");
 }
 
 export function validateDraft(value) {
-  if (!hasKeys(value, subscriptionSchema.required)) throw invalidModelResponse();
+  requireKeys(value, subscriptionSchema.required, "card");
   const { service, amountRub, nextChargeDate, period, category } = value;
-  if (service !== null && (typeof service !== "string" || !service.trim())) throw invalidModelResponse();
-  if (amountRub !== null && !validAmount(amountRub)) throw invalidModelResponse();
-  if (nextChargeDate !== null && !validDate(nextChargeDate)) throw invalidModelResponse();
-  if (period !== null && (!hasKeys(period, Object.keys(periodProperties)) ||
-      !Number.isSafeInteger(period.count) || period.count < 1 || !units.includes(period.unit))) {
-    throw invalidModelResponse();
+  if (service !== null && (typeof service !== "string" || !service.trim())) {
+    throw invalidModelResponse("service — ожидалось непустое название или null.");
   }
-  if (!categories.includes(category)) throw invalidModelResponse();
+  if (amountRub !== null) validateAmount(amountRub);
+  if (nextChargeDate !== null) validateDate(nextChargeDate);
+  if (period !== null) {
+    requireKeys(period, Object.keys(periodProperties), "period");
+    if (!Number.isSafeInteger(period.count) || period.count < 1) {
+      throw invalidModelResponse("period.count — ожидалось положительное целое число.");
+    }
+    if (!units.includes(period.unit)) throw invalidModelResponse("period.unit — допустимы только " + units.join(", ") + ".");
+  }
+  if (!categories.includes(category)) {
+    throw invalidModelResponse("category — значение вне списка допустимых категорий (" + categories.join(", ") + ").");
+  }
   return { service: service?.trim() ?? null, amountRub, nextChargeDate, period, category };
 }

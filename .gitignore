@@ -3,7 +3,8 @@
 !.env.example
 node_modules/
 coverage/
-certs/
+certs/*
 *.pem
+!certs/russian-ca.pem
 *.key
 *.log

@@ -13,20 +13,21 @@ test("черновик сохраняет копейки, високосную �
   assert.equal(validateDraft({ ...draft, amountRub: 0 }).amountRub, 0);
 });
 
-for (const [label, change] of [
-  ["31 февраля", { nextChargeDate: "2027-02-31" }],
-  ["неполную дату", { nextChargeDate: "12-01" }],
-  ["отрицательную цену", { amountRub: -99 }],
-  ["доли копейки", { amountRub: 0.001 }],
-  ["строку вместо цены", { amountRub: "399 рублей" }],
-  ["отдельное поле валюты", { currency: "RUB" }],
-  ["пустое название", { service: "  " }],
-  ["неизвестную категорию", { category: "Кинотеатр" }],
-  ["нулевой интервал", { period: { count: 0, unit: "week" } }],
-  ["произвольную единицу периода", { period: { count: 1, unit: "quarter" } }],
+for (const [label, change, diagnostic] of [
+  ["31 февраля", { nextChargeDate: "2027-02-31" }, /nextChargeDate.*2027-02-31.*не существует/],
+  ["неполную дату", { nextChargeDate: "12-01" }, /nextChargeDate.*YYYY-MM-DD/],
+  ["отрицательную цену", { amountRub: -99 }, /amountRub.*меньше нуля/],
+  ["доли копейки", { amountRub: 0.001 }, /amountRub.*двух знаков/],
+  ["строку вместо цены", { amountRub: "399 рублей" }, /amountRub.*число рублей/],
+  ["отдельное поле валюты", { currency: "RUB" }, /card\.currency.*отсутствует в схеме/],
+  ["пустое название", { service: "  " }, /service.*непустое название/],
+  ["неизвестную категорию", { category: "Кинотеатр" }, /category.*вне списка/],
+  ["нулевой интервал", { period: { count: 0, unit: "week" } }, /period\.count.*целое число/],
+  ["период без единицы", { period: { count: 1 } }, /period\.unit.*отсутствует обязательное поле/],
+  ["произвольную единицу периода", { period: { count: 1, unit: "quarter" } }, /period\.unit.*day, week, month, year/],
 ]) {
   test("проверка отклоняет " + label, () => {
-    assert.throws(() => validateDraft({ ...draft, ...change }), { code: "INVALID_MODEL_RESPONSE" });
+    assert.throws(() => validateDraft({ ...draft, ...change }), { code: "INVALID_MODEL_RESPONSE", diagnostic });
   });
 }
 

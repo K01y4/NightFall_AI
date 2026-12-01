@@ -8,10 +8,20 @@
 
 1. Создайте проект GigaChat API в личном пространстве Studio и получите ключ авторизации (Authorization Key). [Инструкция для физлиц](https://developers.sber.ru/docs/ru/gigachat/individuals-quickstart)
 2. В корне проекта выполните `cp .env.example .env`. Впишите ключ в `GIGACHAT_CREDENTIALS` как выдан, без префикса `Basic`. Ключ используется только сервером. В `.env.example` также указаны настройки модели, адреса и порта.
-3. Настройте доверие к сертификатам GigaChat. Если вашей установке Node.js нужен дополнительный набор доверенных сертификатов, сохраните цепочку доверия в PEM-файл и **до запуска Node.js** задайте `export NODE_EXTRA_CA_CERTS="$PWD/certs/russian-ca.pem"`. [Инструкция по сертификатам](https://developers.sber.ru/docs/ru/gigachat/certificates)
-4. Запустите `npm start`. По умолчанию сервис слушает `http://127.0.0.1:3001`. Запрос `GET /health` проверяет, что HTTP-сервис запущен. Для проверки доступа к модели отправьте описание подписки.
+3. Запустите `npm start` (в Windows PowerShell также работает `npm.cmd start`). По умолчанию сервис слушает `http://127.0.0.1:3001`. Запрос `GET /health` проверяет, что HTTP-сервис запущен. Для проверки доступа к модели отправьте описание подписки.
+
+Для запросов авторизации и генерации сервис и `evaluate` автоматически добавляют публичный Russian Trusted Root CA из репозитория к доверенным сертификатам Node.js. Файл загружается относительно исходного модуля при запуске. [Сертификат проекта](certs/russian-ca.pem) · [Инструкция GigaChat](https://developers.sber.ru/docs/ru/gigachat/certificates)
 
 Используется модель `GigaChat-2` и область доступа `GIGACHAT_API_PERS`. Бэкенд получает и повторно использует OAuth-токен до истечения срока действия. Модель можно выбрать через `GIGACHAT_MODEL`. [Авторизация API](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api) · [Условия Freemium](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs)
+
+### Сценарии PowerShell
+
+Чтобы разрешить локальные сценарии PowerShell для своей учётной записи Windows, выполните команды ниже и подтвердите изменение, если появится запрос. Политика `RemoteSigned` требует подписи для сценариев с меткой загрузки из интернета. На управляемом компьютере эффективную политику могут задавать `MachinePolicy` или `UserPolicy`. [Документация Microsoft](https://learn.microsoft.com/ru-ru/powershell/module/microsoft.powershell.core/about/about_execution_policies)
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+Get-ExecutionPolicy -List
+```
 
 ## Разбор подписки
 
@@ -67,16 +77,16 @@ curl -sS http://127.0.0.1:3001/api/subscriptions/parse \
 
 `npm test` выполняет автономные тесты HTTP-маршрута, обработки ответов GigaChat и проверки полей. Ответы провайдера в этих тестах имитируются.
 
-`npm run evaluate` с заполненным `.env` отправляет реальной модели 12 фраз последовательно. Для воспроизводимости в этой проверке «сегодня» означает 1 декабря 2026 года по Москве. Скрипт выводит каждую фразу, ответ, время разбора и расхождения с эталоном. В конце он считает долю совпавших полей и число целиком совпавших карточек. Сравнение точное, включая написание названия. Проверьте расхождения вручную перед включением результатов в записку. [Фразы и эталонные ответы](examples/evaluation.json)
+`npm run evaluate` с заполненным `.env` отправляет реальной модели 12 фраз последовательно. Для воспроизводимости в этой проверке «сегодня» означает 1 декабря 2026 года по Москве. Скрипт выводит модель, каждую фразу, ответ, время разбора и расхождения с эталоном. При отказе он показывает код ошибки и причину. Например, для невозможной даты укажет `nextChargeDate` и саму дату, для оборванной генерации — `finish_reason`, для отказа HTTP — этап (OAuth или генерация) и статус провайдера. В конце он считает долю совпавших полей и число целиком совпавших карточек. Сравнение точное, включая написание названия. Проверьте расхождения вручную перед включением результатов в записку. [Фразы и эталонные ответы](examples/evaluation.json)
+
+Для сравнения с Lite запустите в новом окне PowerShell команду `$env:GIGACHAT_MODEL = 'GigaChat-2-Pro'`, затем `npm.cmd run evaluate`. Таким же способом можно проверить `GigaChat-2-Max` и `GigaChat-3-Ultra`. Для постоянного выбора задайте `GIGACHAT_MODEL` в `.env` и перезапустите сервис из окна без переопределения этой переменной. [Идентификаторы моделей Freemium](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs)
 
 ## Docker
 
-Соберите образ и запустите его с серверным `.env` и подготовленной цепочкой доверия. Порт опубликован на loopback для подключения основного приложения или HTTPS-прокси.
+Соберите образ и запустите его с серверным `.env`. Публичный сертификат включается в образ при сборке. Порт опубликован на loopback для подключения основного приложения или HTTPS-прокси.
 
 ```bash
 docker build -t nightfall-ai .
 docker run --rm --env-file .env -e HOST=0.0.0.0 -e PORT=3001 \
-  -e NODE_EXTRA_CA_CERTS=/run/certs/russian-ca.pem \
-  --mount "type=bind,src=$PWD/certs/russian-ca.pem,dst=/run/certs/russian-ca.pem,readonly" \
   -p 127.0.0.1:3001:3001 nightfall-ai
 ```

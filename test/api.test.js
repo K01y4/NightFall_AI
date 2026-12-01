@@ -114,9 +114,33 @@ test("ошибки провайдера и повреждённые ответы
     [502, "INVALID_MODEL_RESPONSE"], [502, "INVALID_MODEL_RESPONSE"], [502, "INVALID_MODEL_RESPONSE"]]) {
     const response = await post(base);
     assert.equal(response.status, status);
-    assert.equal((await response.json()).error.code, code);
+    const failure = (await response.json()).error;
+    assert.equal(failure.code, code);
+    assert.deepEqual(Object.keys(failure).sort(), ["code", "message"]);
     if (status === 429) assert.equal(response.headers.get("retry-after"), "17");
   }
+});
+
+test("диагностика различает недействительный OAuth-ответ и сетевую ошибку генерации", async () => {
+  const credentials = "fixture-secret";
+  for (const [response, diagnostic] of [
+    [new Response("", { status: 401 }), /OAuth.*HTTP 401/],
+    [new Response("fixture-secret#invalid"), /OAuth.*HTTP-ответа.*некорректный JSON/],
+    [Response.json({ expires_at: Date.now() }), /OAuth, access_token/],
+    [Response.json({ access_token: "unused" }), /OAuth, expires_at/],
+  ]) {
+    const parse = createGigaChatParser({ credentials, fetchImpl: async () => response });
+    await assert.rejects(parse(input), (error) => {
+      assert.match(error.diagnostic, diagnostic);
+      assert.ok(!error.diagnostic.includes(credentials));
+      return true;
+    });
+  }
+  const parse = createGigaChatParser({ credentials, fetchImpl: async (url) => {
+    if (url.includes("/oauth")) return token();
+    throw Object.assign(new Error("private response"), { code: "ECONNRESET" });
+  } });
+  await assert.rejects(parse(input), { diagnostic: /Генерация.*ECONNRESET/ });
 });
 
 test("невалидные входные данные отсекаются до обращения к модели", async (t) => {

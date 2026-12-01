@@ -7,12 +7,12 @@
 Понадобятся Node.js 24 или новее и ключ авторизации GigaChat API для физического лица. У сервиса нет внешних npm-зависимостей.
 
 1. Создайте проект GigaChat API в личном пространстве Studio и получите ключ авторизации (Authorization Key). [Инструкция для физлиц](https://developers.sber.ru/docs/ru/gigachat/individuals-quickstart)
-2. В корне проекта выполните `cp .env.example .env`. Впишите ключ в `GIGACHAT_CREDENTIALS` как выдан, без префикса `Basic`. Ключ используется только сервером. В `.env.example` также указаны настройки модели, адреса и порта.
+2. Откройте готовый `.env` в корне проекта и вставьте выданный ключ после `GIGACHAT_CREDENTIALS=`, без префикса `Basic`. Модель, адрес и порт уже настроены. Файл отслеживается Git, поэтому в коммитах оставляйте значение `GIGACHAT_CREDENTIALS` пустым.
 3. Запустите `npm start` (в Windows PowerShell также работает `npm.cmd start`). По умолчанию сервис слушает `http://127.0.0.1:3001`. Запрос `GET /health` проверяет, что HTTP-сервис запущен. Для проверки доступа к модели отправьте описание подписки.
 
 Для запросов авторизации и генерации сервис и `evaluate` автоматически добавляют публичный Russian Trusted Root CA из репозитория к доверенным сертификатам Node.js. Файл загружается относительно исходного модуля при запуске. [Сертификат проекта](certs/russian-ca.pem) · [Инструкция GigaChat](https://developers.sber.ru/docs/ru/gigachat/certificates)
 
-Используется модель `GigaChat-2` и область доступа `GIGACHAT_API_PERS`. Бэкенд получает и повторно использует OAuth-токен до истечения срока действия. Модель можно выбрать через `GIGACHAT_MODEL`. [Авторизация API](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api) · [Условия Freemium](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs)
+По умолчанию используется модель `GigaChat-2-Max` и область доступа `GIGACHAT_API_PERS`. Бэкенд получает и повторно использует OAuth-токен до истечения срока действия. Модель можно выбрать через `GIGACHAT_MODEL`. [Авторизация API](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api) · [Условия Freemium](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs)
 
 ### Сценарии PowerShell
 
@@ -22,6 +22,8 @@
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 Get-ExecutionPolicy -List
 ```
+
+Если политика `CurrentUser` до изменения была `Undefined`, команда `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy Undefined` вернёт наследование политики. Если ранее для этой области было задано другое значение, укажите его при откате.
 
 ## Разбор подписки
 
@@ -79,7 +81,7 @@ curl -sS http://127.0.0.1:3001/api/subscriptions/parse \
 
 `npm run evaluate` с заполненным `.env` отправляет реальной модели 12 фраз последовательно. Для воспроизводимости в этой проверке «сегодня» означает 1 декабря 2026 года по Москве. Скрипт выводит модель, каждую фразу, ответ, время разбора и расхождения с эталоном. При отказе он показывает код ошибки и причину. Например, для невозможной даты укажет `nextChargeDate` и саму дату, для оборванной генерации — `finish_reason`, для отказа HTTP — этап (OAuth или генерация) и статус провайдера. В конце он считает долю совпавших полей и число целиком совпавших карточек. Сравнение точное, включая написание названия. Проверьте расхождения вручную перед включением результатов в записку. [Фразы и эталонные ответы](examples/evaluation.json)
 
-Для сравнения с Lite запустите в новом окне PowerShell команду `$env:GIGACHAT_MODEL = 'GigaChat-2-Pro'`, затем `npm.cmd run evaluate`. Таким же способом можно проверить `GigaChat-2-Max` и `GigaChat-3-Ultra`. Для постоянного выбора задайте `GIGACHAT_MODEL` в `.env` и перезапустите сервис из окна без переопределения этой переменной. [Идентификаторы моделей Freemium](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs)
+Чтобы сравнить Max с Pro, запустите в новом окне PowerShell команду `$env:GIGACHAT_MODEL = 'GigaChat-2-Pro'`, затем `npm.cmd run evaluate`. Таким же способом можно проверить `GigaChat-2` (Lite) и `GigaChat-3-Ultra`. Для постоянного выбора задайте `GIGACHAT_MODEL` в `.env` и перезапустите сервис из окна без переопределения этой переменной. [Идентификаторы моделей Freemium](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs)
 
 ## Docker
 

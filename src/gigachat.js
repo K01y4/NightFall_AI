@@ -3,7 +3,7 @@ import { ApiError, invalidModelResponse } from "./errors.js";
 import { postToGigaChat } from "./gigachat-https.js";
 import { extractionPrompt, subscriptionSchema, validateDraft } from "./subscription.js";
 
-export const defaultModel = "GigaChat-2";
+export const defaultModel = "GigaChat-2-Max";
 const oauthUrl = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth";
 const chatUrl = "https://api.giga.chat/v1/chat/completions";
 

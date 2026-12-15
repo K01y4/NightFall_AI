@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { postToGigaChat } from "./gigachat-https.js";
 
 const oauthUrl = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth";
 
 export async function accessToken({
   credentials = process.env.GIGACHAT_CREDENTIALS?.trim(),
-  fetchImpl = fetch,
+  fetchImpl = postToGigaChat,
   signal = AbortSignal.timeout(12_000),
 } = {}) {
   if (!credentials) throw new Error("На сервере не настроен доступ к GigaChat.");

@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+node_modules/
+coverage/
+certs/*
+*.pem
+!certs/russian-ca.pem
+*.key
+*.log
